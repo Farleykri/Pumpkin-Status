@@ -310,6 +310,9 @@
       .status-panel { border-color: var(--muted); }
     }
   </style>
+  <link rel="stylesheet" href="scene.css">
+  <script src="weather.js" defer></script>
+  <script src="scene.js" defer></script>
 </head>
 <body>
   <main class="postcard">
@@ -317,7 +320,7 @@
       <div class="copy">
         <header>
           <p class="place">Tolland, Connecticut</p>
-          <h1>The Great Tolland Santa</h1>
+          <h1>The Great<br>Tolland <em>Santa</em></h1>
           <p class="intro">Check if Santa is up before you head out.</p>
         </header>
         <section class="status-panel" id="status-panel" aria-labelledby="display-label" data-state="loading">
@@ -329,23 +332,55 @@
           <p class="verification" id="verification" hidden>Last verified <time id="timestamp"></time></p>
           <noscript><p class="detail">Enable JavaScript to see Santa’s current status.</p></noscript>
         </section>
+        <section class="weather-panel" aria-labelledby="weather-label">
+          <span class="weather-symbol" aria-hidden="true"></span>
+          <div>
+            <p class="weather-label" id="weather-label">Outside in Tolland</p>
+            <p class="weather-summary" id="weather-summary">Checking the local sky…</p>
+            <p class="weather-detail" id="weather-detail">The scene follows Tolland’s daylight and weather.</p>
+          </div>
+        </section>
         <a class="community" href="https://www.facebook.com/groups/greatpumpkinandfriends">
           Community updates on Facebook <span aria-hidden="true">↗</span>
         </a>
       </div>
-      <div class="illustration" aria-hidden="true">
-        <div class="frame">
+      <div class="illustration">
+        <div class="scene-kicker" aria-hidden="true">A little hometown holiday magic</div>
+        <div class="frame" aria-hidden="true">
+          <div class="sky-orb"></div>
+          <div class="stars"></div>
+          <div class="cloud cloud-one"></div><div class="cloud cloud-two"></div>
+          <div class="hills"></div>
+          <div class="tree tree-one"><span>★</span></div>
+          <div class="tree tree-two"><span>★</span></div>
+          <div class="tree tree-three"></div>
+          <div class="string-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <div class="halo"></div>
           <span class="sparkle">✦</span><span class="sparkle">✧</span>
           <span class="sparkle">✧</span><span class="sparkle">✦</span>
           <div class="santa">
+            <i class="boot boot-left"></i><i class="boot boot-right"></i>
+            <i class="coat"></i><i class="belt"></i>
+            <i class="arm arm-left"></i><i class="arm arm-right"></i>
             <i class="hat"></i><i class="pom"></i><i class="hat-trim"></i>
             <i class="beard"></i><i class="face"></i><i class="smile"></i>
             <i class="moustache"></i><i class="nose"></i>
           </div>
+          <div class="weather-particles" id="weather-particles"></div>
+          <div class="fog"></div>
+          <div class="hello-bubble" id="hello-bubble">Ho ho ho!</div>
         </div>
+        <div class="scene-controls">
+          <span class="scene-note">Made of holiday cheer.</span>
+          <button class="hello-button" id="hello-button" type="button">Say hello <span aria-hidden="true">↗</span></button>
+        </div>
+        <span class="sr-only" role="status" id="hello-announcement"></span>
       </div>
     </div>
+    <footer class="postcard-footer">
+      <span>Tolland-area forecast · <a href="https://open-meteo.com/">Weather by Open-Meteo</a></span>
+      <button id="motion-toggle" type="button" aria-pressed="false">Pause animation</button>
+    </footer>
   </main>
 
   <script>
