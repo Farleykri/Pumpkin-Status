@@ -44,6 +44,9 @@
     margin: 0.25rem 0;
     font-weight: 800;
   }
+  .season-link { color: inherit; margin-top: .75rem; display: inline-block; }
+  .season-link[hidden] { display: none; }
+  .santa-up { background: #173831; color: #fcf2df; }
   .time {
     opacity: 0.85;
     font-size: clamp(14px,2.2vw,18px);
@@ -88,8 +91,9 @@
 <body>
   <div class="wrap">
     <div id="pumpkin" class="pumpkin">🎃</div>
-    <h1 id="status">Loading…</h1>
-    <div class="time" id="timestamp"></div>
+    <h1 id="status" role="status">Tolland’s seasonal displays</h1>
+    <div class="time" id="timestamp">Pumpkin: Sept. 1 to Nov. 10 · Santa: Black Friday to Jan. 10</div>
+    <a class="season-link" href="./santa/" id="santa-link">Visit the Santa page</a>
   </div>
 
   <!-- 💰 & 📣 Bubbles -->
@@ -104,43 +108,73 @@
        rel="noopener noreferrer">📣 Join the Pumpkin & Friends Facebook Group</a>
   </div>
 
+<script src="display-season.js"></script>
 <script>
 (async function() {
   const statusEl = document.getElementById('status');
   const tsEl = document.getElementById('timestamp');
-  const estZone = 'America/New_York';
+  const icon = document.getElementById('pumpkin');
+  const santaLink = document.getElementById('santa-link');
+  const eastern = { timeZone: 'America/New_York' };
   const staleAfterMs = 8 * 60 * 60 * 1000;
 
   async function refreshStatus() {
+    const season = displaySeason();
+    const santa = season === 'santa';
+    icon.textContent = santa ? '🎅' : '🎃';
+    santaLink.hidden = season === 'pumpkin';
+    document.title = santa ? 'Santa Status | Tolland' : 'Pumpkin Status';
+    document.body.classList.remove('up', 'santa-up', 'down', 'stale');
+
+    if (season === 'off') {
+      statusEl.textContent = 'Both displays are resting';
+      tsEl.textContent = 'Pumpkin: Sept. 1 to Nov. 10 · Santa: Black Friday to Jan. 10';
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
     try {
-      const res = await fetch('status.json?_=' + Date.now(), { cache: 'no-store' });
-      const data = await res.json();
-      const up = !!data.up;
-      const updated = data.timestamp ? new Date(data.timestamp) : null;
-      const stale = !updated || Number.isNaN(updated.getTime()) ||
-        Date.now() - updated.getTime() > staleAfterMs;
-
-      document.body.classList.toggle('up', up);
-      document.body.classList.toggle('down', !up);
-      document.body.classList.toggle('stale', stale);
-      statusEl.textContent = up ? 'PUMPKIN IS UP!' : 'PUMPKIN IS SLEEPING…';
-
-      const now = new Date();
-      const nowEST = now.toLocaleString('en-US', { timeZone: estZone });
-      const updatedEST = updated
-        ? updated.toLocaleString('en-US', { timeZone: estZone })
-        : 'unknown';
-      tsEl.textContent = stale
-        ? `⚠ Status may be stale. Last verified: ${updatedEST} | Current time: ${nowEST} (Eastern Time)`
-        : `Last verified: ${updatedEST} | Current time: ${nowEST} (Eastern Time)`;
-    } catch (e) {
-      statusEl.textContent = '❓ Unable to load status.json';
-      console.error(e);
+      const res = await fetch('status.json?_=' + Date.now(), {
+        cache: 'no-store', signal: controller.signal
+      });
+      if (!res.ok) throw new Error('Status request failed');
+      const { up, timestamp } = await res.json();
+      if (displaySeason() !== season) {
+        statusEl.textContent = 'The season has changed';
+        tsEl.textContent = 'Checking the new display season…';
+        return;
+      }
+      const updated = new Date(typeof timestamp === 'string' ? timestamp : NaN);
+      const age = Date.now() - updated.getTime();
+      if (typeof up !== 'boolean' || !Number.isFinite(age) || age < -60000) {
+        throw new Error('Invalid status response');
+      }
+      const verified = 'Last verified: ' + updated.toLocaleString('en-US', eastern) + ' (Eastern Time)';
+      if (age > staleAfterMs || displaySeason(updated) !== season) {
+        document.body.classList.add('stale');
+        statusEl.textContent = 'Status needs a refresh';
+        tsEl.textContent = verified;
+        return;
+      }
+      document.body.classList.add(up ? (santa ? 'santa-up' : 'up') : 'down');
+      statusEl.textContent = santa
+        ? (up ? 'Santa is up!' : 'Santa is resting')
+        : (up ? 'PUMPKIN IS UP!' : 'PUMPKIN IS SLEEPING…');
+      tsEl.textContent = verified;
+    } catch {
+      statusEl.textContent = 'Status unavailable';
+      tsEl.textContent = 'Check back before heading out.';
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
-  await refreshStatus();
-  setInterval(refreshStatus, 30 * 1000);
+  async function tick() {
+    try { await refreshStatus(); }
+    finally { setTimeout(tick, 30000); }
+  }
+  tick();
 })();
 </script>
 </body>
