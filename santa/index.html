@@ -311,6 +311,7 @@
     }
   </style>
   <link rel="stylesheet" href="scene.css">
+  <script src="../display-season.js"></script>
   <script src="weather.js" defer></script>
   <script src="scene.js" defer></script>
 </head>
@@ -410,6 +411,12 @@
     }
 
     async function refreshStatus() {
+      if (displaySeason() !== 'santa') {
+        verifiedAt = undefined;
+        showStatus('off-season', 'Santa is away for the season', 'Santa season runs from Black Friday through January 10.');
+        setTimeout(refreshStatus, refreshAfter);
+        return;
+      }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 10000);
 
@@ -426,8 +433,13 @@
           throw new Error('Invalid status response');
         }
 
+        if (displaySeason() !== 'santa') {
+          verifiedAt = undefined;
+          showStatus('off-season', 'Santa is away for the season', 'Santa season runs from Black Friday through January 10.');
+          return;
+        }
         verifiedAt = date;
-        if (age > staleAfter) {
+        if (age > staleAfter || displaySeason(date) !== 'santa') {
           showStatus('stale', 'Status needs a refresh', 'The latest update is old. Check back before heading out.');
         } else if (up) {
           showStatus('up', 'Santa is up!', 'Tolland’s giant Santa is inflated right now.');
